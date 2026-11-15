@@ -1,0 +1,154 @@
+### Login (artist)
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "artist@test.com",
+  "password": "artist123"
+}
+
+### Register (customer)
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Juan",
+  "email": "juan@test.com",
+  "password": "123456"
+}
+
+### Login (sayop nga password, test sa validation)
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "artist@test.com",
+  "password": "sayop123"
+}
+
+### Get tanan nga services
+GET http://localhost:5000/api/services
+
+### Design services ra
+GET http://localhost:5000/api/services?type=design
+
+### Print services ra
+GET http://localhost:5000/api/services?type=print
+
+
+### Login customer
+# @name loginCustomer
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer@test.com",
+  "password": "customer123"
+}
+
+### Pangitaa ang service _id (kopyaha ang "_id" sa Rush ID o Photo Print)
+GET http://localhost:5000/api/services?type=print
+
+### Create order (print, walay file)
+POST http://localhost:5000/api/orders
+Authorization: Bearer {{loginCustomer.response.body.token}}
+Content-Type: application/json
+
+{
+  "serviceId": "6af85bf6f6646f6ead7fcc32",
+  "quantity": 3,
+  "notes": "Glossy paper palihog"
+}
+
+### Create order WITH file (usba ang path sa imong hulagway)
+POST http://localhost:5000/api/orders
+Authorization: Bearer {{loginCustomer.response.body.token}}
+Content-Type: multipart/form-data; boundary=----PrintShop
+
+------PrintShop
+Content-Disposition: form-data; name="serviceId"
+
+6af85bf6f6646f6ead7fcc32
+------PrintShop
+Content-Disposition: form-data; name="quantity"
+
+2
+------PrintShop
+Content-Disposition: form-data; name="files"; filename="sample.jpg"
+Content-Type: image/jpeg
+
+< C:\Users\Julyrose\Pictures\sample.jp
+------PrintShop--
+
+### Akong mga order
+GET http://localhost:5000/api/orders/my
+Authorization: Bearer {{loginCustomer.response.body.token}}
+
+
+### ===== STEP 5 TESTS =====
+# Ilisi ang 2 ka ID sa ubos (walay quotes)
+@logoServiceId = 6af85bf6f6646f6ead7fcc2e
+@orderId = PASTE_ORDER_ID_PAGKAHUMAN_SA_CREATE
+
+### Login artist
+# @name loginArtist
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "artist@test.com", "password": "artist123" }
+
+### Login cashier
+# @name loginCashier
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "cashier@test.com", "password": "cashier123" }
+
+### 1. Customer: mag-order og Logo Design
+POST http://localhost:5000/api/orders
+Authorization: Bearer {{loginCustomer.response.body.token}}
+Content-Type: application/json
+
+{ "serviceId": "{{logoServiceId}}", "quantity": 1, "notes": "Logo para sa bakery" }
+
+### 2. Artist: i-send ang quote
+PUT http://localhost:5000/api/orders/{{orderId}}/quote
+Authorization: Bearer {{loginArtist.response.body.token}}
+Content-Type: application/json
+
+{ "amount": 800, "note": "Naay 2 ka concepts" }
+
+### 3. Customer: i-accept ang quote
+PUT http://localhost:5000/api/orders/{{orderId}}/quote/respond
+Authorization: Bearer {{loginCustomer.response.body.token}}
+Content-Type: application/json
+
+{ "accept": true }
+
+### 4. Artist: Draft Ready
+PUT http://localhost:5000/api/orders/{{orderId}}/status
+Authorization: Bearer {{loginArtist.response.body.token}}
+Content-Type: application/json
+
+{ "status": "Draft Ready" }
+
+### Test sayop: Cashier mo-set og "Editing" (dapat 400/403)
+PUT http://localhost:5000/api/orders/{{orderId}}/status
+Authorization: Bearer {{loginCashier.response.body.token}}
+Content-Type: application/json
+
+{ "status": "Editing" }
+
+### Cashier: Printing
+PUT http://localhost:5000/api/orders/{{orderId}}/status
+Authorization: Bearer {{loginCashier.response.body.token}}
+Content-Type: application/json
+
+{ "status": "Printing" }
+
+### Cashier: Ready for Pickup
+PUT http://localhost:5000/api/orders/{{orderId}}/status
+Authorization: Bearer {{loginCashier.response.body.token}}
+Content-Type: application/json
+
+{ "status": "Ready for Pickup" }
